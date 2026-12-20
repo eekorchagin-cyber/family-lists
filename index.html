@@ -22,32 +22,6 @@
       }
     </script>
     <script>
-      /* Снять SW как можно раньше — без register/update (они зависают на VPN). */
-      (function () {
-        if (!('serviceWorker' in navigator)) return
-        try {
-          navigator.serviceWorker.getRegistrations().then(function (regs) {
-            return Promise.all(
-              regs.map(function (reg) {
-                return reg.unregister()
-              }),
-            )
-          })
-        } catch (e) {}
-        try {
-          if (window.caches && caches.keys) {
-            caches.keys().then(function (keys) {
-              return Promise.all(
-                keys.map(function (key) {
-                  return caches.delete(key)
-                }),
-              )
-            })
-          }
-        } catch (e) {}
-      })()
-    </script>
-    <script>
       try {
         const data = JSON.parse(localStorage.getItem('pokupki-data') || 'null')
         if (data && data.settings && data.settings.theme) {
@@ -115,7 +89,7 @@
         display: block;
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-C_4ffGtf.js"></script>
+    <script type="module" crossorigin src="./assets/index-P_mxSf0V.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-C_wCysWH.css">
   </head>
   <body>
@@ -124,8 +98,8 @@
       <h1>Загрузка…</h1>
       <p>Открываем программу.</p>
       <p id="boot-wait-vpn">
-        Если зависает — отключите VPN на время открытия. Когда списки появятся, VPN можно снова
-        включить. Либо откройте в Safari ссылку сайта с «?recover=1» в конце адреса.
+        Без интернета программа открывается из копии на телефоне. Если зависает — отключите VPN на
+        время открытия. Либо откройте в Safari ссылку сайта с «?recover=1» в конце адреса.
       </p>
       <button type="button" id="boot-wait-btn">Попробовать снова</button>
     </div>
@@ -220,7 +194,7 @@
           if (text) {
             if (typeof navigator !== 'undefined' && navigator.onLine === false) {
               text.textContent =
-                'Нет сети. Подключите интернет. Если включён VPN — на время отключите его, затем нажмите кнопку. После открытия программы VPN можно снова включить.'
+                'Нет сети, и на телефоне ещё нет сохранённой копии. Один раз откройте программу при интернете — после этого она будет открываться и без сети.'
             } else {
               text.textContent =
                 'Часто мешает VPN или плохая сеть. На время отключите VPN и нажмите кнопку ниже. Когда программа откроется, VPN можно снова включить.'
