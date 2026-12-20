@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { isLocalHost } from './data/sync/codes'
 import { activateTransferDemoFromUrl } from './data/transferDemo'
 
 activateTransferDemoFromUrl()
@@ -33,48 +32,35 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | void> {
   })
 }
 
-/**
- * Старый SW с перехватом навигации вешал ярлык при VPN.
- * Только снимаем регистрации — заново SW не ставим (register/update сами зависают на VPN).
- */
-async function dropServiceWorkers() {
-  if (isLocalHost(location.hostname) || !('serviceWorker' in navigator)) return
-  let hadController = false
+/** Сохраняем копию файлов на телефоне: без сети ярлык открывается из кэша. */
+async function registerOfflineWorker() {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
   try {
-    hadController = Boolean(navigator.serviceWorker.controller)
+    const registration = await withTimeout(
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }),
+      4000,
+    )
+    if (!registration) return
+    const ready = await withTimeout(navigator.serviceWorker.ready, 4000)
+    const worker = navigator.serviceWorker.controller ?? ready?.active
+    if (!worker) return
+    const urls = [
+      location.href,
+      ...performance.getEntriesByType('resource').map((entry) => entry.name),
+    ]
+    worker.postMessage({ type: 'CACHE_URLS', urls })
   } catch {
-    /* ignore */
-  }
-  await withTimeout(
-    (async () => {
-      try {
-        const regs = await navigator.serviceWorker.getRegistrations()
-        await Promise.all(regs.map((reg) => reg.unregister()))
-      } catch {
-        /* ignore */
-      }
-      try {
-        if (window.caches?.keys) {
-          const keys = await caches.keys()
-          await Promise.all(keys.map((key) => caches.delete(key)))
-        }
-      } catch {
-        /* ignore */
-      }
-    })(),
-    2500,
-  )
-  try {
-    if (hadController && !sessionStorage.getItem('pokupki-sw-drop')) {
-      sessionStorage.setItem('pokupki-sw-drop', '1')
-      location.reload()
-    }
-  } catch {
-    /* ignore */
+    /* регистрация не должна мешать открытию */
   }
 }
 
-void dropServiceWorkers()
+if (document.readyState === 'complete') {
+  void registerOfflineWorker()
+} else {
+  window.addEventListener('load', () => {
+    void registerOfflineWorker()
+  })
+}
 
 /** iOS на ярлыке сам сдвигает документ (после клавиатуры, при смене высоты списка) — шапка уходит за край. */
 function pinPage() {

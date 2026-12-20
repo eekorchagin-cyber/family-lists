@@ -56,18 +56,6 @@ export class ErrorBoundary extends Component<Props, State> {
     } catch {
       /* ignore */
     }
-    try {
-      if ('serviceWorker' in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations()
-        await Promise.all(regs.map((reg) => reg.unregister()))
-      }
-      if (typeof caches !== 'undefined') {
-        const keys = await caches.keys()
-        await Promise.all(keys.map((key) => caches.delete(key)))
-      }
-    } catch {
-      /* ignore */
-    }
     const url = new URL(location.href)
     url.searchParams.set('v', String(Date.now()))
     location.replace(url.toString())
@@ -116,7 +104,7 @@ export class ErrorBoundary extends Component<Props, State> {
         <p style={{ margin: '0 0 12px', lineHeight: 1.45, color: '#3d5a4c' }}>
           {repeat
             ? 'Кнопка «Обновить приложение» уже не помогла. Списки в облаке останутся. Ярлык на экране «Домой» не удаляйте.'
-            : 'На этом телефоне программа упала при запуске. Нажмите «Обновить приложение»: кнопка сотрёт сохранённую копию файлов и откроет программу заново. Списки в облаке останутся. Ярлык на экране «Домой» не удаляйте.'}
+            : 'На этом телефоне программа упала при запуске. Нажмите «Обновить приложение»: кнопка откроет программу заново. Списки на телефоне и в облаке останутся. Ярлык на экране «Домой» не удаляйте.'}
         </p>
         {repeat ? (
           <>

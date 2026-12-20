@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
@@ -23,6 +23,34 @@ function readReleaseNote(): { title?: string; notes?: string } {
     return JSON.parse(readFileSync(path, 'utf8')) as { title?: string; notes?: string }
   } catch {
     return {}
+  }
+}
+
+function listDistFiles(dir: string, prefix = ''): string[] {
+  const files: string[] = []
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name)
+    const rel = prefix ? `${prefix}/${name}` : name
+    if (statSync(full).isDirectory()) files.push(...listDistFiles(full, rel))
+    else files.push(rel)
+  }
+  return files
+}
+
+function offlinePrecachePlugin(): Plugin {
+  return {
+    name: 'offline-precache',
+    closeBundle() {
+      const dist = join(root, 'dist')
+      const swPath = join(dist, 'sw.js')
+      if (!existsSync(swPath)) return
+      const files = listDistFiles(dist)
+        .filter((file) => file !== 'sw.js' && file !== '.nojekyll')
+        .map((file) => `./${file}`)
+      files.unshift('./', './index.html')
+      const sw = readFileSync(swPath, 'utf8')
+      writeFileSync(swPath, sw.replace('/* PRECACHE */[]', JSON.stringify([...new Set(files)])))
+    },
   }
 }
 
@@ -58,7 +86,7 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
   },
-  plugins: [react(), pagesVersionPlugin()],
+  plugins: [react(), pagesVersionPlugin(), offlinePrecachePlugin()],
   server: {
     host: true,
     port: 5173,
